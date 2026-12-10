@@ -27,6 +27,7 @@ guards, transactions and cache revalidation around them have no test at all.
 
 | Flow | Code |
 |---|---|
+| Client Profile *Mark as churned* / *Reactivate* error message and page refresh (2026-12-10) | `components/clients/ClientProfileTabs.tsx` → `StatusField` |
 | Use Case Universe `replace` import, including the account-cost preview and the typed confirmation | `app/(app)/use-cases/transfer-actions.ts` → `previewImportAction`, `applyImportAction` |
 | Apply-time re-validation of the previewed removal list | `applyImportAction` |
 | Reset the use-case database (retained retired rows for referenced ids) | `app/(app)/use-cases/taxonomy-actions.ts` → `resetTaxonomyAction` |
