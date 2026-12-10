@@ -313,6 +313,23 @@ profile-completeness severity (red / yellow / none) · project and task statuses
 (config-driven) · use-case implementation status (exploring / planning / live / paused /
 completed).
 
+### Marking an account churned by hand
+
+**Status:** Partially verified (implementation read; the save was run against the local
+test database; not clicked through in a browser) · 2026-12-10
+
+The *Status* field on General information shows the derived status and one link: **Mark as
+churned**, or **Reactivate** on an account already marked. The link writes
+`properties.__status_override` through `PATCH /api/clients/[id]`, and a churned override
+always wins over the derived status (`lib/status.ts`).
+
+- **On success** the badge changes and the page refreshes, so the header and cards show the
+  new status too. Before 2026-12-10 only *Reactivate* refreshed the page.
+- **On failure** the badge goes back to what it was and a red line under the field says
+  why: the server's own message when it sends one, otherwise that the session may have
+  expired (a 401 or 404 without a message) or the HTTP status. Before 2026-12-10 a failed
+  save reverted the badge with no message at all.
+
 ### The profile-completeness badge is an account-level indicator
 
 **Status:** Verified (implementation read end to end; the rule has 7 tests) · 2026-10-22,

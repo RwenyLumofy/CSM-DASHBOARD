@@ -16,6 +16,19 @@ limitations · commit.
 
 ---
 
+## 2026-12-10
+
+### "Mark as churned" says why when it fails
+**Area:** Client Profile → General information (*Status*). Branch `fix/churn-link-shows-errors`, off `main` (`3b635c3`).
+**Roles affected:** Anyone who can edit an account. No permission changes.
+**Before:** If the save behind *Mark as churned* or *Reactivate* failed, the badge flipped back with no message, so the user could not tell that nothing was saved or why. Reported on ALJAZEERH POULTRY COMPANY: the link would not stick. Production had no churn flag on the account, the user was a super admin, and the same save run against the local test database succeeded, so the failure happened between the browser and the server and was invisible. A successful churn also did not refresh the page, so the header and cards kept the old status until the next navigation.
+**After:** A failed save shows a red line under the field with the reason: the server's message when it gives one, otherwise "Your session may have expired. Reload the page and try again." for a 401 or 404, or the HTTP status. A successful change in either direction refreshes the page.
+**Migration / data impact:** None.
+**Known limitations:** The root cause of the reported failure is not confirmed. An expired sign-in is the leading suspect because the middleware rejects it before the route runs. Production keeps no runtime logs for this project, so the next failure's on-screen message is the way to confirm it. Not clicked through in a browser: the profile needs a Clerk session, which the local environment does not have.
+**Verified:** `tsc --noEmit` clean; production build passes. The save path (`updateClientDetails` with `__status_override`) was run against the local test database for the reported account, then reverted.
+
+---
+
 ## 2026-10-28
 
 ### An account's segment now follows its headcount, and a corrected headcount fixes the band

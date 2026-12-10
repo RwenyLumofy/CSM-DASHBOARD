@@ -2489,15 +2489,18 @@ function StatusField({ clientId, status, manuallyChurned }: { clientId: string; 
   const [saving, setSaving] = useState(false);
   const [localStatus, setLocalStatus] = useState(status);
   const [localChurned, setLocalChurned] = useState(manuallyChurned);
+  const [error, setError] = useState<string | null>(null);
   const meta = STATUS_LABELS[localStatus] ?? { label: localStatus, tone: "neutral" as BadgeTone };
 
   async function toggleChurn(next: boolean) {
     const prevStatus = localStatus;
     const prevChurned = localChurned;
     // Churning is unambiguous (always "churned"); un-churning re-derives from
-    // deal activity server-side, so refresh to pick up the real result.
+    // deal activity server-side. Refresh either way so the rest of the page
+    // (header, cards) picks up the saved status.
     setLocalChurned(next);
     if (next) setLocalStatus("churned");
+    setError(null);
     setSaving(true);
     try {
       const res = await fetch(`/api/clients/${clientId}`, {
@@ -2505,11 +2508,23 @@ function StatusField({ clientId, status, manuallyChurned }: { clientId: string; 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ properties: { [STATUS_OVERRIDE_KEY]: next ? "churned" : null } }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      if (!next) router.refresh();
-    } catch {
+      if (!res.ok) {
+        // A failed save used to revert the badge with no message, so nobody
+        // could tell why "Mark as churned" didn't stick. Say what happened.
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const reason =
+          body?.error ??
+          (res.status === 401 || res.status === 404
+            ? "Your session may have expired. Reload the page and try again."
+            : `The server returned ${res.status}.`);
+        throw new Error(reason);
+      }
+      router.refresh();
+    } catch (e) {
       setLocalChurned(prevChurned);
       setLocalStatus(prevStatus);
+      const reason = e instanceof Error && e.message ? e.message : "Check your connection and try again.";
+      setError(`${next ? "Couldn't mark as churned" : "Couldn't reactivate"}. ${reason}`);
     } finally {
       setSaving(false);
     }
@@ -2529,6 +2544,7 @@ function StatusField({ clientId, status, manuallyChurned }: { clientId: string; 
           {localChurned ? "Reactivate" : "Mark as churned"}
         </button>
       </dd>
+      {error && <p role="alert" className="font-body text-[12px] text-danger-fg">{error}</p>}
     </div>
   );
 }
